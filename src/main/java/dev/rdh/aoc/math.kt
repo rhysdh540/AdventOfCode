@@ -51,6 +51,38 @@ fun LongRange.sum(): Long {
     return n * (this.first + this.last) / 2
 }
 
+fun List<Int>.product(): Int {
+    var result = 1
+    for (i in this) {
+        result *= i
+    }
+    return result
+}
+
+fun List<Long>.product(): Long {
+    var result = 1L
+    for (i in this) {
+        result *= i
+    }
+    return result
+}
+
+fun List<Double>.product(): Double {
+    var result = 1.0
+    for (i in this) {
+        result *= i
+    }
+    return result
+}
+
+fun List<Float>.product(): Float {
+    var result = 1f
+    for (i in this) {
+        result *= i
+    }
+    return result
+}
+
 inline infix fun Int.ceilDiv(divisor: Int) = Math.ceilDiv(this, divisor)
 inline infix fun Long.ceilDiv(divisor: Long) = Math.ceilDiv(this, divisor)
 inline infix fun Int.floorDiv(divisor: Int) = Math.floorDiv(this, divisor)

@@ -106,13 +106,14 @@ class Solution internal constructor(val input: PuzzleInput,
         println("----------------------")
     }
 
-    fun benchmark(targetTime: Duration = 500.milliseconds, maxIterations: Int = 1_000_000, p2TargetTime: Duration = targetTime) {
+    fun benchmark(targetTime: Duration = 500.milliseconds, maxIterations: Int = 1_000_000, p2TargetTime: Duration = targetTime, filterOutliers: Boolean = true) {
         val p1 = bench(
             name = "Part 1",
             targetTimeNs = targetTime.inWholeNanoseconds,
             maxIterations = maxIterations,
             fn = { input.part1() },
-            reset = { input.resetLazyProperties() }
+            reset = { input.resetLazyProperties() },
+            filterOutliers = filterOutliers
         )
 
         val p2 = bench(
@@ -120,7 +121,8 @@ class Solution internal constructor(val input: PuzzleInput,
             targetTimeNs = p2TargetTime.inWholeNanoseconds,
             maxIterations = maxIterations,
             fn = { input.part2() },
-            reset = { input.resetLazyProperties() }
+            reset = { input.resetLazyProperties() },
+            filterOutliers = filterOutliers
         )
 
         println("Benchmark results for ${input.year}/${input.day}:\n    $p1\n    $p2" )

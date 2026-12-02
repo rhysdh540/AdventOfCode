@@ -3,12 +3,16 @@ package dev.rdh.aoc
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+@Volatile
+internal var sink: Any? = null
+
 internal inline fun bench(
     name: String,
     targetTimeNs: Long,
     maxIterations: Int,
     fn: () -> Any?,
-    reset: () -> Unit = {}
+    reset: () -> Unit = {},
+    filterOutliers: Boolean = true
 ): Stats {
     var iter = 1
     var elapsed = measureNs(iter, fn)
@@ -23,15 +27,19 @@ internal inline fun bench(
         .coerceAtLeast(1)
         .coerceAtMost(maxIterations)
 
-    val times = LongArray(targetIters)
+    var times = LongArray(targetIters)
     for (i in 0 until targetIters) {
         val start = System.nanoTime()
-        fn()
+        sink = fn()
         times[i] = System.nanoTime() - start
         reset()
     }
 
-    return computeStats(filterOutliers(times)).copy(name = name)
+    if (filterOutliers) {
+        times = filterOutliers(times)
+    }
+
+    return computeStats(times).copy(name = name)
 }
 
 private fun filterOutliers(times: LongArray): LongArray {
@@ -101,7 +109,7 @@ data class Stats(
 
 private inline fun measureNs(iterations: Int, fn: () -> Any?): Long {
     val start = System.nanoTime()
-    repeat(iterations) { fn() }
+    repeat(iterations) { sink = fn() }
     return System.nanoTime() - start
 }
 

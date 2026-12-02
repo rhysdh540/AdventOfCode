@@ -23,8 +23,8 @@ private fun PuzzleInput.part2(): Any? {
         counts["roygbv".indexOf(c)]++
     }
 
-    var t = 1 + 6 * counts[0]
-    var c = 1
+    var t = 6 * counts[0]
+    var c = 0
     for (i in 5 downTo 1) {
         if (counts[i] > 0) {
             t += dist(c, i) + 6 * (counts[i] - 1)

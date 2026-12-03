@@ -292,6 +292,14 @@ fun Iterable<Double>.product(): Double {
     return prod
 }
 
+fun Iterable<Float>.product(): Float {
+    var prod = 1.0f
+    for (v in this) {
+        prod *= v
+    }
+    return prod
+}
+
 fun IntArray.product(): Long {
     var prod = 1L
     for (v in this) {

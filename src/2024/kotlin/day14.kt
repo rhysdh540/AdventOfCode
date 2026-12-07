@@ -1,10 +1,9 @@
 import dev.rdh.aoc.*
 
+private val parser = parsing { line("p={},{} v={},{}", int, int, int, int, ::Robot) }
+
 private fun PuzzleInput.part1(): Any? {
-    val robots = lines.map {
-        val (x, y, dx, dy) = Regex("""p=(-?\d+),(-?\d+) v=(-?\d+),(-?\d+)""").find(it)!!.destructured
-        Robot(x.toInt(), y.toInt(), dx.toInt(), dy.toInt())
-    }
+    val robots = lines.map(parser::parse)
 
     repeat(100) {
         robots.forEach { it.move() }
@@ -25,10 +24,7 @@ private fun PuzzleInput.part1(): Any? {
 }
 
 private fun PuzzleInput.part2(): Any? {
-    val robots = lines.map {
-        val (x, y, dx, dy) = Regex("""p=(-?\d+),(-?\d+) v=(-?\d+),(-?\d+)""").find(it)!!.destructured
-        Robot(x.toInt(), y.toInt(), dx.toInt(), dy.toInt())
-    }
+    val robots = lines.map(parser::parse)
 
     var i = 0
     while (true) {

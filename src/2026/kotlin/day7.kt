@@ -2,33 +2,26 @@ import dev.rdh.aoc.*
 
 private data class Equation(val terms: Map<String, Long>, val x: Long = 0, val y: Long = 0)
 
-private fun PuzzleInput.solve(target: String): Vec2i {
-    val raw = Regex("""(.+) is at (\d+),(\d+)""")
-    val rel = Regex("""(.+) is ([+-]\d+),([+-]\d+) from (.+)""")
-    val bet = Regex("""(.+) is between (.+) and (.+)""")
-
-    val equations = lines.map {
-        raw.matchEntire(it)?.destructured?.let { (name, x, y) ->
-            Equation(
-                mapOf(name to 1L),
-                x.toLong(),
-                y.toLong()
-            )
-        } ?: rel.matchEntire(it)?.destructured?.let { (name, dx, dy, other) ->
-            Equation(
-                mapOf(name to 1L, other to -1L),
-                dx.toLong(),
-                dy.toLong()
-            )
-        } ?: bet.matchEntire(it)?.destructured?.let { (name, a, b) ->
-            Equation(mapOf(
-                name to 2L,
-                a to -1L,
-                b to -1L
-            ))
-        } ?: error("line `$it` is bad")
+private val parser = parsing {
+    val at = line("{} is at {},{}", text, long, long) { name, x, y ->
+        Equation(terms(name to 1L), x, y)
     }
+    val relative = line("{} is {},{} from {}", text, long, long, text) { name, dx, dy, other ->
+        Equation(terms(name to 1L, other to -1L), dx, dy)
+    }
+    val between = line("{} is between {} and {}", text, text, text) { name, a, b ->
+        Equation(terms(name to 2L, a to -1L, b to -1L))
+    }
+    firstOf(at, relative, between)
+}
 
+private fun terms(vararg pairs: Pair<String, Long>): Map<String, Long> =
+    pairs.groupingBy { it.first }
+        .fold(0L) { acc, pair -> acc + pair.second }
+        .filterValues { it != 0L }
+
+private fun PuzzleInput.solve(target: String): Vec2i {
+    val equations = lines.map(parser::parse)
     val names = equations.flatMap { it.terms.keys }.distinct()
     val coefficients = Matrixl(equations.size, names.size) { row, column ->
         equations[row].terms[names[column]] ?: 0L

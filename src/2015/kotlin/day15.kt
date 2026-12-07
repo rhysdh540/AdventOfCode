@@ -17,13 +17,16 @@ private data class Ingredient(
     val calories: Int
 )
 
+private val parser = parsing {
+    line(
+        "{}: capacity {}, durability {}, flavor {}, texture {}, calories {}",
+        word, int, int, int, int, int,
+        ::Ingredient
+    )
+}
+
 private fun PuzzleInput.solve(calorieCount: Int? = null): Int {
-    val ingredients = lines.map {
-        val (name, capacity, durability, flavor, texture, calories) = Regex("""(\w+): capacity (-?\d+), durability (-?\d+), flavor (-?\d+), texture (-?\d+), calories (-?\d+)""").find(
-            it
-        )!!.destructured
-        Ingredient(name, capacity.toInt(), durability.toInt(), flavor.toInt(), texture.toInt(), calories.toInt())
-    }
+    val ingredients = lines.map(parser::parse)
 
     val combinations = (0..100).flatMap { a ->
         (0..100 - a).flatMap { b ->

@@ -18,14 +18,16 @@ private fun PuzzleInput.part2(): Any? {
     return scores.values.max()
 }
 
+private val parser = parsing {
+    line(
+        "{} can fly {} km/s for {} seconds, but then must rest for {} seconds.",
+        text, int, int, int,
+        ::Reindeer
+    )
+}
+
 private val PuzzleInput.reindeers: List<Reindeer>
-    get() {
-        val regex = Regex("""(.+) can fly (\d+) km/s for (\d+) seconds, but then must rest for (\d+) seconds.""")
-        return lines.map {
-            val (n, s, f, r) = regex.find(it)!!.destructured
-            Reindeer(n, s.toInt(), f.toInt(), r.toInt())
-        }
-    }
+    get() = lines.map(parser::parse)
 
 private data class Reindeer(val name: String, val speed: Int, val flyTime: Int, val restTime: Int) {
     fun distance(time: Int): Int {

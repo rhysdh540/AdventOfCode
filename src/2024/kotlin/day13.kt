@@ -45,16 +45,15 @@ private data class ClawMachine(val a: Vec2l, val b: Vec2l, val prize: Vec2l) {
     }
 }
 
+private val buttonParser = parsing { line("Button {_}: X+{}, Y+{}", long, long, ::v) }
+private val prizeParser = parsing { line("Prize: X={}, Y={}", long, long, ::v) }
+
 private fun parseInput(input: String, prizeOffset: Long): ClawMachine {
     val lines = input.lines()
-    val aMatch = Regex("Button A: X\\+(-?\\d+), Y\\+(-?\\d+)").find(lines[0])!!
-    val bMatch = Regex("Button B: X\\+(-?\\d+), Y\\+(-?\\d+)").find(lines[1])!!
-    val prizeMatch = Regex("Prize: X=(-?\\d+), Y=(-?\\d+)").find(lines[2])!!
-
     return ClawMachine(
-        a = v(aMatch.groupValues[1].toLong(), aMatch.groupValues[2].toLong()),
-        b = v(bMatch.groupValues[1].toLong(), bMatch.groupValues[2].toLong()),
-        prize = v(prizeMatch.groupValues[1].toLong() + prizeOffset, prizeMatch.groupValues[2].toLong() + prizeOffset)
+        a = buttonParser.parse(lines[0]),
+        b = buttonParser.parse(lines[1]),
+        prize = prizeParser.parse(lines[2]) + v(prizeOffset, prizeOffset)
     )
 }
 

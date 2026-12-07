@@ -20,7 +20,7 @@ private fun PuzzleInput.part2(): Any? {
     return nums.drop(1024).first {
         grid[it.x][it.y] = true
         solve(grid) == null
-    }.let { "${it.x},${it.y}" }
+    }.aoc
 }
 
 private fun solve(grid: Array<BooleanArray>): Int? {

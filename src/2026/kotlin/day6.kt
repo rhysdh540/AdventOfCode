@@ -100,7 +100,7 @@ private fun PuzzleInput.part1(): Any? {
 }
 
 private fun PuzzleInput.part2(): Any? {
-    return getGrid().getValue(2026).let { "${it.x},${it.y}" }
+    return getGrid().getValue(2026).aoc
 }
 
 fun main() = PuzzleInput(2026, 6).withSolutions({ part1() }, { part2() }).run()

@@ -8,9 +8,9 @@ private fun PuzzleInput.part2(): Any? {
     return sections.map { parseInput(it, 10_000_000_000_000) }.sumOf { it.solve() }
 }
 
-private data class ClawMachine(val aX: Int, val aY: Int, val bX: Int, val bY: Int, val pX: Long, val pY: Long) {
+private data class ClawMachine(val a: Vec2l, val b: Vec2l, val prize: Vec2l) {
     fun solve(): Long {
-        val d = aX.toLong() * bY.toLong() - aY.toLong() * bX.toLong()
+        val d = Mat2l.fromColumns(a, b).determinant()
         if (d == 0L) {
             // since the determinant of the matrix is 0, the equations are linearly dependent
             // and cramer's rule doesn't apply
@@ -25,8 +25,8 @@ private data class ClawMachine(val aX: Int, val aY: Int, val bX: Int, val bY: In
         //      [pY bY]
         // n2 = [aX pX] / d
         //      [aY pY]
-        val d1 = pX * bY - pY * bX
-        val d2 = aX * pY - aY * pX
+        val d1 = Mat2l.fromColumns(prize, b).determinant()
+        val d2 = Mat2l.fromColumns(a, prize).determinant()
 
         if (d1 % d != 0L || d2 % d != 0L) {
             // can't push a button a fractional number of times
@@ -52,12 +52,9 @@ private fun parseInput(input: String, prizeOffset: Long): ClawMachine {
     val prizeMatch = Regex("Prize: X=(-?\\d+), Y=(-?\\d+)").find(lines[2])!!
 
     return ClawMachine(
-        aX = aMatch.groupValues[1].toInt(),
-        aY = aMatch.groupValues[2].toInt(),
-        bX = bMatch.groupValues[1].toInt(),
-        bY = bMatch.groupValues[2].toInt(),
-        pX = prizeMatch.groupValues[1].toLong() + prizeOffset,
-        pY = prizeMatch.groupValues[2].toLong() + prizeOffset
+        a = v(aMatch.groupValues[1].toLong(), aMatch.groupValues[2].toLong()),
+        b = v(bMatch.groupValues[1].toLong(), bMatch.groupValues[2].toLong()),
+        prize = v(prizeMatch.groupValues[1].toLong() + prizeOffset, prizeMatch.groupValues[2].toLong() + prizeOffset)
     )
 }
 

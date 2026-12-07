@@ -75,3 +75,6 @@ fun Vec3d.manhattan(other: Vec3d): Double {
         (this.y - other.y).absoluteValue +
         (this.z - other.z).absoluteValue
 }
+
+val Vec2i.aoc: String
+    get() = "${this.x},${this.y}"

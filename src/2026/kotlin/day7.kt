@@ -1,44 +1,8 @@
 import dev.rdh.aoc.*
-import kotlin.math.absoluteValue
 
-private data class Equation(val terms: MutableMap<String, Long>, var x: Long = 0, var y: Long = 0) {
-    fun simplify() {
-        val g = terms.values.fold(x gcd y, Long::gcd)
-        if (g <= 1L) return
+private data class Equation(val terms: Map<String, Long>, val x: Long = 0, val y: Long = 0)
 
-        terms.replaceAll { _, v -> v / g }
-        x /= g
-        y /= g
-    }
-
-    fun eliminate(other: Equation, name: String) {
-        val a = terms[name] ?: return
-        val b = other.terms.getValue(name)
-
-        val g = a gcd b
-        val m = b / g
-        val n = a / g
-
-        terms.replaceAll { _, v -> v * m }
-
-        for ((key, value) in other.terms) {
-            val v = (terms[key] ?: 0L) - value * n
-
-            if (v == 0L) {
-                terms.remove(key)
-            } else {
-                terms[key] = v
-            }
-        }
-
-        x = x * m - other.x * n
-        y = y * m - other.y * n
-
-        simplify()
-    }
-}
-
-private fun PuzzleInput.solve(): Map<String, Vec2i> {
+private fun PuzzleInput.solve(target: String): Vec2i {
     val raw = Regex("""(.+) is at (\d+),(\d+)""")
     val rel = Regex("""(.+) is ([+-]\d+),([+-]\d+) from (.+)""")
     val bet = Regex("""(.+) is between (.+) and (.+)""")
@@ -46,18 +10,18 @@ private fun PuzzleInput.solve(): Map<String, Vec2i> {
     val equations = lines.map {
         raw.matchEntire(it)?.destructured?.let { (name, x, y) ->
             Equation(
-                mutableMapOf(name to 1L),
+                mapOf(name to 1L),
                 x.toLong(),
                 y.toLong()
             )
         } ?: rel.matchEntire(it)?.destructured?.let { (name, dx, dy, other) ->
             Equation(
-                mutableMapOf(name to 1L, other to -1L),
+                mapOf(name to 1L, other to -1L),
                 dx.toLong(),
                 dy.toLong()
             )
         } ?: bet.matchEntire(it)?.destructured?.let { (name, a, b) ->
-            Equation(mutableMapOf(
+            Equation(mapOf(
                 name to 2L,
                 a to -1L,
                 b to -1L
@@ -65,57 +29,28 @@ private fun PuzzleInput.solve(): Map<String, Vec2i> {
         } ?: error("line `$it` is bad")
     }
 
-    val remaining = equations.toMutableList()
-    val pivots = mutableMapOf<String, Equation>()
-
-    while (remaining.isNotEmpty()) {
-        // prefer equations with the fewest unknowns
-        val pivot = remaining.minBy { it.terms.size }
-        remaining.remove(pivot)
-
-        if (pivot.terms.isEmpty()) {
-            check(pivot.x == 0L && pivot.y == 0L) {
-                "Inconsistent constraints"
-            }
-            continue
-        }
-
-        // smallest absolute coefficient
-        val name = pivot.terms.minBy { it.value.absoluteValue }.key
-
-        // forward elimination
-        for (eq in remaining) {
-            eq.eliminate(pivot, name)
-        }
-
-        // backward elimination
-        for (eq in pivots.values) {
-            eq.eliminate(pivot, name)
-        }
-
-        pivots[name] = pivot
+    val names = equations.flatMap { it.terms.keys }.distinct()
+    val coefficients = Matrixl(equations.size, names.size) { row, column ->
+        equations[row].terms[names[column]] ?: 0L
     }
-
-    return buildMap {
-        for ((name, eq) in pivots) {
-            // >=1 terms have dependence on free vars
-            if (eq.terms.size != 1) continue
-
-            val k = eq.terms.getValue(name)
-
-            check(eq.x % k == 0L && eq.y % k == 0L) { "non-int coords: $name" }
-
-            put(name, Vec2i((eq.x / k).toInt(), (eq.y / k).toInt()))
-        }
-    }
+    val rhs = Matrixl.fromColumns(
+        LongArray(equations.size) { equations[it].x },
+        LongArray(equations.size) { equations[it].y }
+    )
+    val solution = coefficients.reduce(rhs)
+    val variable = names.indexOf(target)
+    check(variable >= 0) { "Unknown location: $target" }
+    val x = checkNotNull(solution[variable, 0]) { "Undetermined location: $target" }
+    val y = checkNotNull(solution[variable, 1]) { "Undetermined location: $target" }
+    return v(Math.toIntExact(x), Math.toIntExact(y))
 }
 
 private fun PuzzleInput.part1(): Any? {
-    return solve().getValue("SHOVEL").let { "${it.x},${it.y}" }
+    return solve("SHOVEL").aoc
 }
 
 private fun PuzzleInput.part2(): Any? {
-    return solve().getValue("X").let { "${it.x},${it.y}" }
+    return solve("X").aoc
 }
 
 fun main() = PuzzleInput(2026, 7).withSolutions({ part1() }, { part2() }).run()

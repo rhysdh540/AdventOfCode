@@ -58,8 +58,8 @@ data class Vec2d(val x: Double, val y: Double) {
 
     override fun toString() = "($x, $y)d"
     override fun hashCode(): Int {
-        val hx = x.toBits().xor(x.toBits().ushr(32)).toInt()
-        val hy = y.toBits().xor(y.toBits().ushr(32)).toInt()
+        val hx = if (x == 0.0) 0 else x.hashCode()
+        val hy = if (y == 0.0) 0 else y.hashCode()
         return 31 * hx + hy
     }
     override fun equals(other: Any?): Boolean {
@@ -144,9 +144,9 @@ data class Vec3d(val x: Double, val y: Double, val z: Double) {
 
     override fun toString() = "($x, $y, $z)d"
     override fun hashCode(): Int {
-        var result = x.toBits().xor(x.toBits().ushr(32)).toInt()
-        result = 31 * result + y.toBits().xor(y.toBits().ushr(32)).toInt()
-        result = 31 * result + z.toBits().xor(z.toBits().ushr(32)).toInt()
+        var result = if (x == 0.0) 0 else x.hashCode()
+        result = 31 * result + if (y == 0.0) 0 else y.hashCode()
+        result = 31 * result + if (z == 0.0) 0 else z.hashCode()
         return result
     }
     override fun equals(other: Any?): Boolean {

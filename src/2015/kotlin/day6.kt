@@ -2,7 +2,7 @@ import dev.rdh.aoc.*
 
 private val parser = parsing {
     val action = field(Regex("turn on|turn off|toggle")) { it }
-    line("{} {},{} through {},{}", action, int, int, int, int) { action, x1, y1, x2, y2 ->
+    t("{} {},{} through {},{}", action, int, int, int, int) { action, x1, y1, x2, y2 ->
         Triple(action, v(x1, y1), v(x2, y2))
     }
 }

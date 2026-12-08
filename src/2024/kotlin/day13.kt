@@ -45,8 +45,8 @@ private data class ClawMachine(val a: Vec2l, val b: Vec2l, val prize: Vec2l) {
     }
 }
 
-private val buttonParser = parsing { line("Button {_}: X+{}, Y+{}", long, long, ::v) }
-private val prizeParser = parsing { line("Prize: X={}, Y={}", long, long, ::v) }
+private val buttonParser = parsing { t("Button {_}: X+{}, Y+{}", long, long, ::v) }
+private val prizeParser = parsing { t("Prize: X={}, Y={}", long, long, ::v) }
 
 private fun parseInput(input: String, prizeOffset: Long): ClawMachine {
     val lines = input.lines()

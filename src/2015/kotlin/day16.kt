@@ -23,8 +23,8 @@ private fun PuzzleInput.part2(): Any? {
 }
 
 private val parser = parsing {
-    val property = line("{}: {}", word, int) { name, value -> name to value }
-    line("Sue {}: {}", int, property.separatedBy(", ")) { number, properties ->
+    val property = t("{}: {}", word, int) { name, value -> name to value }
+    t("Sue {}: {}", int, property.separatedBy(", ")) { number, properties ->
         Sue(number, properties.toMap())
     }
 }

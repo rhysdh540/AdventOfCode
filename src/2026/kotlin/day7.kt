@@ -3,13 +3,13 @@ import dev.rdh.aoc.*
 private data class Equation(val terms: Map<String, Long>, val x: Long = 0, val y: Long = 0)
 
 private val parser = parsing {
-    val at = line("{} is at {},{}", text, long, long) { name, x, y ->
+    val at = t("{} is at {},{}", text, long, long) { name, x, y ->
         Equation(terms(name to 1L), x, y)
     }
-    val relative = line("{} is {},{} from {}", text, long, long, text) { name, dx, dy, other ->
+    val relative = t("{} is {},{} from {}", text, long, long, text) { name, dx, dy, other ->
         Equation(terms(name to 1L, other to -1L), dx, dy)
     }
-    val between = line("{} is between {} and {}", text, text, text) { name, a, b ->
+    val between = t("{} is between {} and {}", text, text, text) { name, a, b ->
         Equation(terms(name to 2L, a to -1L, b to -1L))
     }
     firstOf(at, relative, between)

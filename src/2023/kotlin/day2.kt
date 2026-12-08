@@ -19,21 +19,19 @@ private fun PuzzleInput.part2(): Any? {
     }
 }
 
-private fun getRGB(line: String): Triple<Int, Int, Int> {
-    val line = line.substring(line.indexOf(':') + 2)
-    var rgb = Triple(0, 0, 0)
-    for (pull in line.split("; ")) {
-        for (color in pull.split(", ")) {
-            val num = color.substring(0, color.indexOf(' ')).toInt()
-            when {
-                color.endsWith("red") && num > rgb.first -> rgb = rgb.copy(first = num)
-                color.endsWith("green") && num > rgb.second -> rgb = rgb.copy(second = num)
-                color.endsWith("blue") && num > rgb.third -> rgb = rgb.copy(third = num)
-            }
-        }
-    }
+val game = parsing {
+    val rgb = firstOf(
+        t("{} red", int) { v(it, 0, 0) },
+        t("{} green", int) { v(0, it, 0) },
+        t("{} blue", int) { v(0, 0, it) }
+    )
 
-    return rgb
+    t("Game {_}: {}", rgb.separatedBy(", ").separatedBy("; ").map { it.flatten() })
+}
+
+private fun getRGB(line: String): Vec3i {
+    val nums = game.parse(line)
+    return v(nums.maxOf { it.r }, nums.maxOf { it.g }, nums.maxOf { it.b })
 }
 
 fun main() = PuzzleInput(2023, 2).withSolutions({ part1() }, { part2() }).run()

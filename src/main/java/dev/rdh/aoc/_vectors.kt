@@ -77,4 +77,4 @@ fun Vec3d.manhattan(other: Vec3d): Double {
 }
 
 val Vec2i.aoc: String
-    get() = "${this.x},${this.y}"
+    get() = "${x},${y}"

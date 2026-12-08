@@ -3,10 +3,16 @@ import dev.rdh.aoc.*
 private fun PuzzleInput.part1() = solve { it.toLong() }
 private fun PuzzleInput.part2() = solve { it + 100000000000000 }
 
+private val parser = parsing {
+    t("""
+        Seed: {}
+        Password start: {}
+        Password length: {}
+    """.trimIndent(), word, int, int)
+}
+
 private fun PuzzleInput.solve(transform: (Int) -> Long): String {
-    val seed = lines[0].removePrefix("Seed: ")
-    val start = lines[1].removePrefix("Password start: ").toInt()
-    val length = lines[2].removePrefix("Password length: ").toInt()
+    val (seed, start, length) = parser.parse(input)
 
     return (start - 1 until start + length - 1).map { seed.charAt(transform(it)) }.joinToString("")
 }

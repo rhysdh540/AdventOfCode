@@ -10,10 +10,11 @@ private fun PuzzleInput.part2(): Any? {
 }
 
 private fun PuzzleInput.solve(jokers: Boolean): Int {
-    return lines.map {
-        val parts = it.split(" ")
-        Hand(parts[0], getHandType(parts[0], jokers), parts[1].toInt())
-    }.sortedWith { a, b ->
+    val parser = parsing {
+        t("{} {}", word, int) { hand, bid -> Hand(hand, getHandType(hand, jokers), bid) }
+    }
+
+    return lines.map(parser::parse).sortedWith { a, b ->
         if (a.type != b.type) {
             return@sortedWith a.type.compareTo(b.type)
         }

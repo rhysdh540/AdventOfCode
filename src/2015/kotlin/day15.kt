@@ -18,7 +18,7 @@ private data class Ingredient(
 )
 
 private val parser = parsing {
-    line(
+    t(
         "{}: capacity {}, durability {}, flavor {}, texture {}, calories {}",
         word, int, int, int, int, int,
         ::Ingredient

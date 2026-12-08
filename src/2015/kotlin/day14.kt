@@ -19,7 +19,7 @@ private fun PuzzleInput.part2(): Any? {
 }
 
 private val parser = parsing {
-    line(
+    t(
         "{} can fly {} km/s for {} seconds, but then must rest for {} seconds.",
         text, int, int, int,
         ::Reindeer

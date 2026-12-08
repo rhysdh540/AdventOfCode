@@ -1,6 +1,6 @@
 import dev.rdh.aoc.*
 
-private val parser = parsing { line("p={},{} v={},{}", int, int, int, int, ::Robot) }
+private val parser = parsing { t("p={},{} v={},{}", int, int, int, int, ::Robot) }
 
 private fun PuzzleInput.part1(): Any? {
     val robots = lines.map(parser::parse)

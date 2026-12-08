@@ -1,23 +1,24 @@
 import dev.rdh.aoc.*
 
-private fun PuzzleInput.part1(): Any? {
-    val (workflowsS, partsS) = sections.map { it.lines() }
-    val workflows = workflowsS.associate {
-        // in format name{rule,rule,...}
-        val name = it.substringBefore("{")
-        val rules = it.substringAfter("{").substringBefore("}").split(",").map { Rule(it) }
-        name to rules
-    }
+private val partParser = parsing {
+    t("{{x={},m={},a={},s={}}}", int, int, int, int, ::Part)
+}
 
-    val parts = partsS.map {
-        val (x, m, a, s) = it.removePrefix("{").removeSuffix("}").split(",")
-        Part(
-            x.removePrefix("x=").toInt(),
-            m.removePrefix("m=").toInt(),
-            a.removePrefix("a=").toInt(),
-            s.removePrefix("s=").toInt()
-        )
-    }
+private val workflowParser = parsing {
+    val attribute = field("[xmas]") { it.single() }
+    val destination = field("[A-Za-z]+") { it }
+    val rule = firstOf(
+        t("{}<{}:{}", attribute, int, destination) { field, value, output -> Rule(field, '<', value, output) },
+        t("{}>{}:{}", attribute, int, destination) { field, value, output -> Rule(field, '>', value, output) },
+        t("{}", destination) { Rule(null, null, null, it) }
+    )
+    t("{}{{{}}}", destination, rule.separatedBy(","))
+}
+
+private fun PuzzleInput.part1(): Any? {
+    val (workflowsS, partsS) = sections.map { it.lines }
+    val workflows = workflowsS.associate(workflowParser::parse)
+    val parts = partsS.map(partParser::parse)
 
     val accepted = mutableSetOf<Part>()
 
@@ -26,7 +27,7 @@ private fun PuzzleInput.part1(): Any? {
 
         while (true) {
             val rules = workflows[currentWorkflow] ?: error("No workflow named $currentWorkflow")
-            val rule = rules.firstOrNull { it.predicate(part) }
+            val rule = rules.firstOrNull { it.matches(part) }
                 ?: error("No rule matched for $part in workflow $currentWorkflow")
             if (rule.output == "A") {
                 accepted.add(part)
@@ -48,29 +49,10 @@ private fun PuzzleInput.part2(): Any? {
             xr.count().toLong() * mr.count() * ar.count() * sr.count()
     }
 
-    data class Rule2(val field: Char?, val op: Char?, val value: Int?, val out: String)
-
-    fun parseRule(raw: String): Rule2 {
-        val parts = raw.split(":")
-        return if (parts.size == 1) {
-            Rule2(null, null, null, raw)
-        } else {
-            val cond = parts[0]
-            val out = parts[1]
-            val op = if (cond.contains("<")) '<' else '>'
-            val (f, v) = cond.split(op)
-            Rule2(f[0], op, v.toInt(), out)
-        }
-    }
-
     val (workflowsS, _) = sections.map { it.lines() }
-    val workflows: Map<String, List<Rule2>> = workflowsS.associate {
-        val name = it.substringBefore("{")
-        val rules = it.substringAfter("{").substringBefore("}").split(",").map(::parseRule)
-        name to rules
-    }
+    val workflows = workflowsS.associate(workflowParser::parse)
 
-    fun split(box: Box, rule: Rule2): Pair<Box?, Box?> {
+    fun split(box: Box, rule: Rule): Pair<Box?, Box?> {
         val field = rule.field ?: return box to null
         val op = rule.op!!
         val v = rule.value!!
@@ -88,7 +70,7 @@ private fun PuzzleInput.part2(): Any? {
             trueRange = get.first..<v
             falseRange = v..get.last
         } else {
-            trueRange = get.first..<v
+            trueRange = if (v < get.last) (v + 1)..get.last else IntRange.EMPTY
             falseRange = get.first..v
         }
 
@@ -127,11 +109,11 @@ private fun PuzzleInput.part2(): Any? {
                 for (rule in workflows.getValue(workflow)) {
                     if (remaining == null) break
                     if (rule.field == null) {
-                        acc += dfs(rule.out, remaining)
+                        acc += dfs(rule.output, remaining)
                         remaining = null
                     } else {
                         val (passBox, failBox) = split(remaining, rule)
-                        if (passBox != null) acc += dfs(rule.out, passBox)
+                        if (passBox != null) acc += dfs(rule.output, passBox)
                         remaining = failBox
                     }
                 }
@@ -145,55 +127,22 @@ private fun PuzzleInput.part2(): Any? {
 
 private data class Part(val x: Int, val m: Int, val a: Int, val s: Int)
 
-private data class Rule(val predicate: (Part) -> Boolean, val output: String) {
-    constructor(input: String) : this(
-        predicate = Unit.run {
-            val parts = input.split(":")
-            if (parts.size == 1) {
-                return@run { true }
-            } else {
-                val condition = parts[0]
-                val operator = if (condition.contains("<")) "<" else ">"
-                val (field, value) = condition.split(operator)
-                val intValue = value.toInt()
-                when (field) {
-                    "x" -> if (operator == "<") {
-                        return@run { part: Part -> part.x < intValue }
-                    } else {
-                        return@run { part: Part -> part.x > intValue }
-                    }
-
-                    "m" -> if (operator == "<") {
-                        return@run { part: Part -> part.m < intValue }
-                    } else {
-                        return@run { part: Part -> part.m > intValue }
-                    }
-
-                    "a" -> if (operator == "<") {
-                        return@run { part: Part -> part.a < intValue }
-                    } else {
-                        return@run { part: Part -> part.a > intValue }
-                    }
-
-                    "s" -> if (operator == "<") {
-                        return@run { part: Part -> part.s < intValue }
-                    } else {
-                        return@run { part: Part -> part.s > intValue }
-                    }
-
-                    else -> throw IllegalArgumentException("Unknown field: $field")
-                }
-            }
-        },
-        output = Unit.run {
-            val parts = input.split(":")
-            if (parts.size == 1) {
-                input
-            } else {
-                parts[1]
-            }
+private data class Rule(val field: Char?, val op: Char?, val value: Int?, val output: String) {
+    fun matches(part: Part): Boolean {
+        val actual = when (field) {
+            null -> return true
+            'x' -> part.x
+            'm' -> part.m
+            'a' -> part.a
+            's' -> part.s
+            else -> error("Unknown field: $field")
         }
-    )
+        return when (op) {
+            '<' -> actual < value!!
+            '>' -> actual > value!!
+            else -> error("Unknown operator: $op")
+        }
+    }
 }
 
 fun main() = PuzzleInput(2023, 19).withSolutions({ part1() }, { part2() }).run()

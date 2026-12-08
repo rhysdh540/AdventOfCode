@@ -1,7 +1,7 @@
 import dev.rdh.aoc.*
 
 private val parser = parsing {
-    line("{} = ({}, {})", word, word, word) { node, left, right ->
+    t("{} = ({}, {})", word, word, word) { node, left, right ->
         node to (left to right)
     }
 }

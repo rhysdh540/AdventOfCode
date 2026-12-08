@@ -98,8 +98,6 @@ data class Vec3i(val x: Int, val y: Int, val z: Int) {
         return this.x == other.x && this.y == other.y && this.z == other.z
     }
 
-    val xy by lazy { v(x, y) }
-
     companion object {
         val ZERO = v(0, 0, 0)
     }
@@ -127,8 +125,6 @@ data class Vec3l(val x: Long, val y: Long, val z: Long) {
         return this.x == other.x && this.y == other.y && this.z == other.z
     }
 
-    val xy by lazy { v(x, y) }
-
     companion object {
         val ZERO = v(0L, 0L, 0L)
     }
@@ -154,8 +150,6 @@ data class Vec3d(val x: Double, val y: Double, val z: Double) {
         if (other !is Vec3d) return false
         return this.x == other.x && this.y == other.y && this.z == other.z
     }
-
-    val xy by lazy { v(x, y) }
 
     companion object {
         val ZERO = v(0.0, 0.0, 0.0)

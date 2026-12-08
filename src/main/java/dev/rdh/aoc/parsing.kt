@@ -2,6 +2,8 @@
 
 package dev.rdh.aoc
 
+import org.intellij.lang.annotations.Language
+
 @DslMarker
 annotation class ParsingDsl
 
@@ -26,6 +28,10 @@ class Parser<out T : Any> internal constructor(
             { input -> input.split(separator).map(convert) }
         )
     }
+
+    fun invoke(p1: String): T {
+        return parse(p1)
+    }
 }
 
 typealias Field<T> = Parser<T>
@@ -43,6 +49,8 @@ class ParsingScope internal constructor() {
     fun <T : Any> field(regex: Regex, convert: (String) -> T): Field<T> =
         Parser(regex.pattern, regex::matches, convert)
 
+    fun <T : Any> field(@Language("regexp") regex: String, convert: (String) -> T) = field(regex.toRegex(), convert)
+
     fun <T : Any> firstOf(first: Parser<T>, vararg rest: Parser<T>): Parser<T> {
         val parsers = listOf(first) + rest
         return Parser(
@@ -53,10 +61,10 @@ class ParsingScope internal constructor() {
     }
 
     // region line() overloads
-    fun <R : Any> line(template: String, transform: () -> R): Parser<R> =
+    fun <R : Any> t(template: String, transform: () -> R): Parser<R> =
         compile(template, emptyList()) { transform() }
 
-    fun <A : Any, R : Any> line(
+    fun <A : Any, R : Any> t(
         template: String,
         a: Field<A>,
         transform: (A) -> R
@@ -64,7 +72,12 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]))
     }
 
-    fun <A : Any, B : Any, R : Any> line(
+    fun <A : Any> t(
+        template: String,
+        a: Field<A>,
+    ) = t(template, a) { it }
+
+    fun <A : Any, B : Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,
@@ -73,7 +86,13 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]), b.convert(values[1]))
     }
 
-    fun <A : Any, B : Any, C : Any, R : Any> line(
+    fun <A : Any, B : Any> t(
+        template: String,
+        a: Field<A>,
+        b: Field<B>
+    ) = t(template, a, b, ::Pair)
+
+    fun <A : Any, B : Any, C : Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,
@@ -83,7 +102,14 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]), b.convert(values[1]), c.convert(values[2]))
     }
 
-    fun <A : Any, B : Any, C : Any, D : Any, R : Any> line(
+    fun  <A : Any, B : Any, C : Any> t(
+        template: String,
+        a: Field<A>,
+        b: Field<B>,
+        c: Field<C>
+    ) = t(template, a, b, c, ::Triple)
+
+    fun <A : Any, B : Any, C : Any, D : Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,
@@ -94,7 +120,7 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]), b.convert(values[1]), c.convert(values[2]), d.convert(values[3]))
     }
 
-    fun <A : Any, B : Any, C : Any, D : Any, E : Any, R : Any> line(
+    fun <A : Any, B : Any, C : Any, D : Any, E : Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,
@@ -106,7 +132,7 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]), b.convert(values[1]), c.convert(values[2]), d.convert(values[3]), e.convert(values[4]))
     }
 
-    fun <A : Any, B : Any, C : Any, D : Any, E : Any, F : Any, R : Any> line(
+    fun <A : Any, B : Any, C : Any, D : Any, E : Any, F : Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,
@@ -119,7 +145,7 @@ class ParsingScope internal constructor() {
         transform(a.convert(values[0]), b.convert(values[1]), c.convert(values[2]), d.convert(values[3]), e.convert(values[4]), f.convert(values[5]))
     }
 
-    fun <A : Any, B : Any, C : Any, D : Any, E : Any, F : Any, G: Any, R : Any> line(
+    fun <A : Any, B : Any, C : Any, D : Any, E : Any, F : Any, G: Any, R : Any> t(
         template: String,
         a: Field<A>,
         b: Field<B>,

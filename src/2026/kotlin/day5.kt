@@ -2,12 +2,12 @@ import dev.rdh.aoc.*
 
 private val parser = parsing<(Int) -> Int> {
     firstOf(
-        line("[*{}]", int) { factor -> { d -> d * factor } },
-        line("[/{}]", int) { divisor -> { d -> d / divisor } },
-        line("[oct]") { { d -> d.toString(8).toInt() } },
-        line("[bksp]") { { d -> d / 10 } },
-        line("[{}->{}]", text, text) { from, to -> { d -> d.toString().replace(from, to).toInt() } },
-        line("[{}]", text) { suffix -> { d -> "$d$suffix".toInt() } }
+        t("[*{}]", int) { factor -> { d -> d * factor } },
+        t("[/{}]", int) { divisor -> { d -> d / divisor } },
+        t("[oct]") { { d -> d.toString(8).toInt() } },
+        t("[bksp]") { { d -> d / 10 } },
+        t("[{}->{}]", text, text) { from, to -> { d -> d.toString().replace(from, to).toInt() } },
+        t("[{}]", text) { suffix -> { d -> "$d$suffix".toInt() } }
     )
 }
 

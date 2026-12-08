@@ -2,20 +2,25 @@ import dev.rdh.aoc.*
 
 const val print = false
 
+private val parser = parsing {
+    val outputs = word.separatedBy(", ")
+
+    firstOf(
+        t("%{} -> {}", word, outputs) { name, destinations ->
+            name to (FlipFlop() to destinations)
+        },
+        t("&{} -> {}", word, outputs) { name, destinations ->
+            name to (Conjunction() to destinations)
+        },
+        t("broadcaster -> {}", outputs) { destinations ->
+            "broadcaster" to (Broadcaster to destinations)
+        }
+    )
+}
+
 private fun PuzzleInput.part1(): Any? {
     // maps name to (module, outputs)
-    val modules = lines.associate {
-        val (fullName, outputs) = it.split(" -> ")
-        val name = fullName.removePrefix("%").removePrefix("&")
-        val module = when {
-            fullName[0] == '%' -> FlipFlop()
-            fullName[0] == '&' -> Conjunction()
-            fullName == "broadcaster" -> Broadcaster
-            else -> error("Unknown module type: $fullName")
-        }
-
-        name to (module to outputs.split(", "))
-    }
+    val modules = lines.associate(parser::parse)
 
     // set up conjunction inputs
     modules.forEach { (name, pair) ->

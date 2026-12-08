@@ -1,11 +1,14 @@
 import dev.rdh.aoc.*
 
-private fun PuzzleInput.part1(): Any? {
-    val regex = Regex("""(turn on|turn off|toggle) (\d+),(\d+) through (\d+),(\d+)""")
-    val instructions = lines.map {
-        val (action, x1, y1, x2, y2) = regex.find(it)!!.destructured
-        Triple(action, v(x1.toInt(), y1.toInt()), v(x2.toInt(), y2.toInt()))
+private val parser = parsing {
+    val action = field(Regex("turn on|turn off|toggle")) { it }
+    line("{} {},{} through {},{}", action, int, int, int, int) { action, x1, y1, x2, y2 ->
+        Triple(action, v(x1, y1), v(x2, y2))
     }
+}
+
+private fun PuzzleInput.part1(): Any? {
+    val instructions = lines.map(parser::parse)
 
     val grid = Array(1000) { BooleanArray(1000) }
     instructions.forEach { (action, p1, p2) ->
@@ -27,11 +30,7 @@ private fun PuzzleInput.part1(): Any? {
 }
 
 private fun PuzzleInput.part2(): Any? {
-    val regex = Regex("""(turn on|turn off|toggle) (\d+),(\d+) through (\d+),(\d+)""")
-    val instructions = lines.map {
-        val (action, x1, y1, x2, y2) = regex.find(it)!!.destructured
-        Triple(action, v(x1.toInt(), y1.toInt()), v(x2.toInt(), y2.toInt()))
-    }
+    val instructions = lines.map(parser::parse)
 
     val grid = Array(1000) { IntArray(1000) }
     instructions.forEach { (action, p1, p2) ->

@@ -22,15 +22,15 @@ private fun PuzzleInput.part2(): Any? {
     }
 }
 
-private inline fun PuzzleInput.solve(selector: (Sue) -> Boolean): Any? {
-    val aunts = lines.map {
-        val (num, things) = Regex("Sue (\\d+): (.+)").find(it)!!.destructured
-        val properties = things.split(", ").associate {
-            val (key, value) = it.split(": ")
-            key to value.toInt()
-        }
-        Sue(num.toInt(), properties)
+private val parser = parsing {
+    val property = line("{}: {}", word, int) { name, value -> name to value }
+    line("Sue {}: {}", int, property.separatedBy(", ")) { number, properties ->
+        Sue(number, properties.toMap())
     }
+}
+
+private inline fun PuzzleInput.solve(selector: (Sue) -> Boolean): Any? {
+    val aunts = lines.map(parser::parse)
 
     return aunts.first(selector).number
 }

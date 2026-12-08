@@ -7,32 +7,28 @@ annotation class ParsingDsl
 
 class Parser<out T : Any> internal constructor(
     internal val expected: String,
-    private val match: (String) -> T?
+    internal val matches: (String) -> Boolean,
+    internal val convert: (String) -> T
 ) {
     fun parse(input: String): T =
         parseOrNull(input) ?: throw IllegalArgumentException("Expected $expected, got: $input")
 
-    fun parseOrNull(input: String): T? = match(input)
+    fun parseOrNull(input: String): T? = if (matches(input)) convert(input) else null
 
     fun <R : Any> map(transform: (T) -> R): Parser<R> =
-        Parser(expected) { input -> parseOrNull(input)?.let(transform) }
-}
+        Parser(expected, matches) { input -> transform(convert(input)) }
 
-class Field<T : Any> internal constructor(
-    internal val matches: (String) -> Boolean,
-    internal val convert: (String) -> T
-) {
-    fun separatedBy(separator: String): Field<List<T>> {
+    fun separatedBy(separator: String): Parser<List<T>> {
         require(separator.isNotEmpty()) { "Separator must not be empty" }
-        return Field(
+        return Parser(
+            "$expected separated by '$separator'",
             { input -> input.isNotEmpty() && input.split(separator).all { it.isNotEmpty() && matches(it) } },
             { input -> input.split(separator).map(convert) }
         )
     }
-
-    fun <R : Any> map(transform: (T) -> R): Field<R> =
-        Field(matches) { input -> transform(convert(input)) }
 }
+
+typealias Field<T> = Parser<T>
 
 // {} is a field
 // {{ and }} are literal braces
@@ -45,13 +41,15 @@ class ParsingScope internal constructor() {
     val long = field(Regex("[+-]?[0-9]+")) { it.toLong() }
 
     fun <T : Any> field(regex: Regex, convert: (String) -> T): Field<T> =
-        Field(regex::matches, convert)
+        Parser(regex.pattern, regex::matches, convert)
 
     fun <T : Any> firstOf(first: Parser<T>, vararg rest: Parser<T>): Parser<T> {
         val parsers = listOf(first) + rest
-        return Parser(parsers.joinToString(" or ") { it.expected }) { input ->
-            parsers.firstNotNullOfOrNull { it.parseOrNull(input) }
-        }
+        return Parser(
+            parsers.joinToString(" or ") { it.expected },
+            { input -> parsers.any { it.matches(input) } },
+            { input -> parsers.first { it.matches(input) }.convert(input) }
+        )
     }
 
     // region line() overloads
@@ -148,9 +146,9 @@ class ParsingScope internal constructor() {
         }
         var fieldIndex = 0
         val matchers = ignored.map { if (it) text else fields[fieldIndex++] }
-        return Parser(template) parse@{ input ->
-            if (!input.startsWith(literals[0]) || !input.endsWith(literals.last())) return@parse null
-            if (matchers.isEmpty()) return@parse if (input == literals[0]) transform(emptyList()) else null
+        fun captures(input: String): List<String>? {
+            if (!input.startsWith(literals[0]) || !input.endsWith(literals.last())) return null
+            if (matchers.isEmpty()) return if (input == literals[0]) emptyList() else null
             val captures = MutableList(matchers.size) { "" }
             val visited = mutableSetOf<Pair<Int, Int>>()
 
@@ -178,10 +176,11 @@ class ParsingScope internal constructor() {
                 return false
             }
 
-            if (matchField(0, literals[0].length)) {
-                transform(captures.filterIndexed { index, _ -> !ignored[index] })
+            return if (matchField(0, literals[0].length)) {
+                captures.filterIndexed { index, _ -> !ignored[index] }
             } else null
         }
+        return Parser(template, { captures(it) != null }) { input -> transform(checkNotNull(captures(input))) }
     }
 }
 

@@ -1,12 +1,15 @@
 import dev.rdh.aoc.*
 
+private val parser = parsing {
+    line("{} = ({}, {})", word, word, word) { node, left, right ->
+        node to (left to right)
+    }
+}
+
 private fun PuzzleInput.part1(): Any? {
     val (instructions, allNodes) = sections.map { it.lines() }
     val insns = instructions[0].toCharArray().map { it == 'R' }.toBooleanArray()
-    val nodes = allNodes.associate {
-        val (a, b, c) = Regex("""(...) = \((...), (...)\)""").find(it)!!.destructured
-        a to (b to c)
-    }
+    val nodes = allNodes.associate(parser::parse)
 
     return generateSequence("AAA" to 0) { (it, count) ->
         if (it == "ZZZ") null
@@ -21,10 +24,7 @@ private fun PuzzleInput.part1(): Any? {
 private fun PuzzleInput.part2(): Any? {
     val (instructions, allNodes) = sections.map { it.lines() }
     val insns = instructions[0].toCharArray().map { it == 'R' }.toBooleanArray()
-    val nodes = allNodes.associate {
-        val (a, b, c) = Regex("""(...) = \((...), (...)\)""").find(it)!!.destructured
-        a to (b to c)
-    }
+    val nodes = allNodes.associate(parser::parse)
 
     val periods = nodes.filter { it.key[2] == 'A' }.map {
         generateSequence(it.key to 0) { (it, count) ->

@@ -8,7 +8,6 @@ private fun PuzzleInput.part1(): Any? {
         override fun Boolean.minus(b: Boolean): Boolean = this xor b
         override fun Boolean.times(b: Boolean): Boolean = this && b
         override fun Boolean.div(b: Boolean): Boolean = if (b) this else error("division by zero in GF(2)")
-        override fun Boolean.compareTo(b: Boolean) = this.compareTo(b)
         override fun abs(n: Boolean): Boolean = n
         override fun Boolean.eq(o: Boolean): Boolean = this == o
 
@@ -18,13 +17,7 @@ private fun PuzzleInput.part1(): Any? {
     }
 
     return lines.parallelStream().mapToInt { line ->
-        val parts = line.split(' ')
-        val pattern = parts[0].let {
-            it.substring(1, it.length - 1).map { it == '#' }
-        }
-        val buttons = parts.subList(1, parts.size - 1).map {
-            it.substring(1, it.length - 1).split(',').ints
-        }
+        val (pattern, buttons, _) = parser.parse(line)
 
         field.minimize(
             field.makeSystem(
@@ -36,13 +29,17 @@ private fun PuzzleInput.part1(): Any? {
     }.sum()
 }
 
+val parser = parsing {
+    val button = t("({})", int.separatedBy(","))
+    t("[{}] {} {{{}}}", text.map { it.map { it == '#' } }, button.separatedBy(" "), int.separatedBy(","))
+}
+
 private fun PuzzleInput.part2(): Any? {
     val field = object : NumericField<Double>(0.0, 1.0) {
         override fun Double.plus(b: Double): Double = this + b
         override fun Double.minus(b: Double): Double = this - b
         override fun Double.times(b: Double): Double = this * b
         override fun Double.div(b: Double): Double = this / b
-        override fun Double.compareTo(b: Double) = this.compareTo(b)
         override fun abs(n: Double): Double = kotlin.math.abs(n)
         override fun Double.eq(o: Double): Boolean = abs(this - o) < 1e-9
 
@@ -52,13 +49,8 @@ private fun PuzzleInput.part2(): Any? {
     }
 
     return lines.parallelStream().mapToInt { line ->
-        val parts = line.split(' ')
-        val reqs = parts.last().let {
-            it.substring(1, it.length - 1).split(',').ints
-        }
-        val buttons = parts.subList(1, parts.size - 1).map {
-            it.substring(1, it.length - 1).split(',').ints
-        }
+        val (_, parsedButtons, reqs) = parser.parse(line)
+        val buttons = parsedButtons.sortedByDescending { button -> button.minOf { reqs[it] } }
 
         field.minimize(
             field.makeSystem(
@@ -75,7 +67,6 @@ private abstract class NumericField<N>(val zero: N, val one: N) {
     abstract operator fun N.minus(b: N): N
     abstract operator fun N.times(b: N): N
     abstract operator fun N.div(b: N): N
-    abstract operator fun N.compareTo(b: N): Int
     abstract infix fun N.eq(o: N): Boolean
     abstract fun abs(n: N): N
 
@@ -88,9 +79,7 @@ private data class LinearSystem<N>(
     // the augmented matrix [A | t]
     val mat: Array<Array<N>>,
     // row index that has a pivot (leading 1) for each column, or -1 if free
-    val pivots: IntArray,
-    // indices of free columns (with no pivot)
-    val freeCols: IntArray
+    val pivots: IntArray
 )
 
 private fun <N> NumericField<N>.makeSystem(
@@ -114,10 +103,7 @@ private fun <N> NumericField<N>.makeSystem(
 
     val pivots = ref(mat)
 
-    // free columns are those without pivots
-    val freeCols = pivots.indices.filter { pivots[it] == -1 }.toIntArray()
-
-    return LinearSystem(mat, pivots, freeCols)
+    return LinearSystem(mat, pivots)
 }
 
 // convert the augmented matrix to an upper triangular row echelon form, returning the columns that have pivots
@@ -149,7 +135,6 @@ private fun <N> ref(mat: Array<Array<N>>): IntArray = with(f) {
 
         // eliminate this column from all other rows below, creating an upper triangular matrix
         for (r in (row + 1) until m) {
-            if (r == row) continue
             val factor = mat[r][col]
             if (factor eq zero) continue
             for (c in col until n + 1) {
@@ -164,11 +149,12 @@ private fun <N> ref(mat: Array<Array<N>>): IntArray = with(f) {
         if (row == m) break
     }
 
+    check((row until m).all { mat[it][n] eq zero }) { "inconsistent" }
     return pivots
 }
 
 private fun <N> NumericField<N>.minimize(system: LinearSystem<N>, maxPress: IntArray): Int {
-    val (mat, pivots, _) = system
+    val (mat, pivots) = system
     val n = pivots.size
     val lastCol = mat[0].size - 1
 
@@ -179,32 +165,28 @@ private fun <N> NumericField<N>.minimize(system: LinearSystem<N>, maxPress: IntA
         }
     }
 
-    data class Node(val col: Int, val cost: Int, val x: IntArray)
-
-    val queue = ArrayDeque<Node>()
-    queue += Node(col = n - 1, cost = 0, x = IntArray(n))
-
+    val presses = IntArray(n)
     var best: Int? = null
 
-    while (queue.isNotEmpty()) {
-        val (col, cost, x) = queue.removeFirst()
-        if (best != null && cost >= best) continue
+    fun search(col: Int, cost: Int) {
+        val limit = best
+        if (limit != null && cost >= limit) return
         if (col < 0) {
             best = cost
-            continue
+            return
         }
 
-        if (pivots[col] == -1) {
+        val r = pivots[col]
+        // free columns are those without pivots
+        if (r == -1) {
             // literally just try every possible combination of free variable assignments
             for (press in 0..maxPress[col]) {
-                val nx = x.clone()
-                nx[col] = press
-                queue += Node(col - 1, cost + press, nx)
+                val bestCost = best
+                if (bestCost != null && cost + press >= bestCost) break
+                presses[col] = press
+                search(col - 1, cost + press)
             }
         } else {
-            // pivot variable: compute it immediately from the pivot row
-            val r = pivots[col]
-
             // for each variable with a pivot, compute its value by back substitution
             // the way the matrix was reduced earlier means it's in upper triangular form, so we can go backwards
             // the row has the form: x_pivot + sum_{j > col} (coeff_j * x_j) = rhs
@@ -213,19 +195,19 @@ private fun <N> NumericField<N>.minimize(system: LinearSystem<N>, maxPress: IntA
             // because we iterate from right-to-left
             var value = mat[r][lastCol] // rhs
             for (c in nonZeroColumns[col]) {
-                value -= mat[r][c] * fromInt(x[c])
+                value -= mat[r][c] * fromInt(presses[c])
             }
 
-            if (!value.isExactInt()) continue
-            val iv = value.toInt()
-            if (iv < 0 || iv > maxPress[col]) continue
-            val nx = x.clone()
-            nx[col] = iv
-            queue += Node(col - 1, cost + iv, nx)
+            if (!value.isExactInt()) return
+            val press = value.toInt()
+            if (press < 0 || press > maxPress[col]) return
+            presses[col] = press
+            search(col - 1, cost + press)
         }
     }
 
+    search(n - 1, 0)
     return best ?: error("no valid solution for line, uh oh!")
 }
 
-fun main() = PuzzleInput(2025, 10).withSolutions({ part1() }, { part2() }).run()
+fun main() = PuzzleInput(2025, 10).withSolutions({ part1() }, { part2() }).benchmark()

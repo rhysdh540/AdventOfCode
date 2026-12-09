@@ -189,6 +189,13 @@ enum class Direction4(val vec: Vec2i) {
         DOWN -> LEFT
         LEFT -> UP
     }
+
+    fun opposite() = when (this) {
+        UP -> DOWN
+        RIGHT -> LEFT
+        DOWN -> UP
+        LEFT -> RIGHT
+    }
 }
 
 enum class Direction8(val vec: Vec2i) {

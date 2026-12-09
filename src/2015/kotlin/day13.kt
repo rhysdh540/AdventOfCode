@@ -16,13 +16,18 @@ private fun PuzzleInput.part2(): Any? {
     }
 }
 
+private val parser = parsing {
+    val sign = field("gain|lose") { if (it == "gain") 1 else -1 }
+    t("{} would {} {} happiness units by sitting next to {}.", word, sign, int, word) { a, sign, mag, b ->
+        Triple(a, b, sign * mag)
+    }
+}
+
 private inline fun PuzzleInput.solve(addMe: (MutableMap<String, MutableMap<String, Int>>) -> Unit): Any? {
     val happinesses = mutableMapOf<String, MutableMap<String, Int>>()
-    val regex = Regex("""(\w+) would (gain|lose) (\d+) happiness units by sitting next to (\w+).""")
 
     lines.forEach {
-        val (person, gainOrLose, amount, neighbor) = regex.find(it)!!.destructured
-        val value = if (gainOrLose == "gain") amount.toInt() else -amount.toInt()
+        val (person, neighbor, value) = parser.parse(it)
         happinesses.getOrPut(person) { mutableMapOf() }[neighbor] = value
     }
 

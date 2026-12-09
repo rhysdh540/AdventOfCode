@@ -9,12 +9,16 @@ private fun PuzzleInput.part2(): Any? {
     return solve(Iterable2d<String>::maxOf)
 }
 
+private val parser = parsing {
+    t("{} to {} = {}", word, word, int)
+}
+
 private inline fun PuzzleInput.solve(finder: Iterable2d<String>.((Iterable<String>) -> Int) -> Int): Int {
     val distances = mutableMapOf<Pair<String, String>, Int>()
     lines.forEach {
-        val (from, _, to, _, distance) = it.split(" ")
-        distances[Pair(from, to)] = distance.toInt()
-        distances[Pair(to, from)] = distance.toInt()
+        val (from, to, dist) = parser.parse(it)
+        distances[Pair(from, to)] = dist
+        distances[Pair(to, from)] = dist
     }
 
     return distances.keys.map { it.first }.distinct().permutations().finder { perm ->

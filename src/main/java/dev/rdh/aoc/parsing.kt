@@ -10,22 +10,36 @@ annotation class ParsingDsl
 class Parser<out T : Any> internal constructor(
     internal val expected: String,
     internal val matches: (String) -> Boolean,
-    internal val convert: (String) -> T
+    internal val convert: (String) -> T,
+    private val explainFailure: ((String) -> String)? = null
 ) {
     fun parse(input: String): T =
-        parseOrNull(input) ?: throw IllegalArgumentException("Expected $expected, got: $input")
+        parseOrNull(input) ?: throw IllegalArgumentException("Could not parse '$input'\n${describeFailure(input)}")
 
     fun parseOrNull(input: String): T? = if (matches(input)) convert(input) else null
 
+    internal fun describeFailure(input: String): String =
+        explainFailure?.invoke(input) ?: "Expected $expected"
+
     fun <R : Any> map(transform: (T) -> R): Parser<R> =
-        Parser(expected, matches) { input -> transform(convert(input)) }
+        Parser(expected, matches, { input -> transform(convert(input)) }, ::describeFailure)
 
     fun separatedBy(separator: String): Parser<List<T>> {
         require(separator.isNotEmpty()) { "Separator must not be empty" }
         return Parser(
             "$expected separated by '$separator'",
             { input -> input.isNotEmpty() && input.split(separator).all { it.isNotEmpty() && matches(it) } },
-            { input -> input.split(separator).map(convert) }
+            { input -> input.split(separator).map(convert) },
+            { input ->
+                val items = input.split(separator)
+                val index = items.indexOfFirst { it.isEmpty() || !matches(it) }
+                when {
+                    input.isEmpty() -> "Expected a nonempty list with separator '$separator'"
+                    index == -1 -> "Expected items with separator '$separator'"
+                    items[index].isEmpty() -> "List item ${index + 1} is empty (separator '$separator')"
+                    else -> "List item ${index + 1} (separator '$separator'), got '${items[index]}':\n${describeFailure(items[index]).prependIndent("  ")}"
+                }
+            }
         )
     }
 
@@ -51,12 +65,18 @@ class ParsingScope internal constructor() {
 
     fun <T : Any> field(@Language("regexp") regex: String, convert: (String) -> T) = field(regex.toRegex(), convert)
 
+    fun field(regex: Regex): Field<String> = Parser(regex.pattern, regex::matches, { it })
+    fun field(@Language("regexp") regex: String): Field<String> = field(regex.toRegex())
+
     fun <T : Any> firstOf(first: Parser<T>, vararg rest: Parser<T>): Parser<T> {
         val parsers = listOf(first) + rest
         return Parser(
             parsers.joinToString(" or ") { it.expected },
             { input -> parsers.any { it.matches(input) } },
-            { input -> parsers.first { it.matches(input) }.convert(input) }
+            { input -> parsers.first { it.matches(input) }.convert(input) },
+            { input -> parsers.mapIndexed { index, parser ->
+                "Alternative ${index + 1}:\n${parser.describeFailure(input).prependIndent("  ")}"
+            }.joinToString("\n") }
         )
     }
 
@@ -172,30 +192,56 @@ class ParsingScope internal constructor() {
         }
         var fieldIndex = 0
         val matchers = ignored.map { if (it) text else fields[fieldIndex++] }
-        fun captures(input: String): List<String>? {
-            if (!input.startsWith(literals[0]) || !input.endsWith(literals.last())) return null
-            if (matchers.isEmpty()) return if (input == literals[0]) emptyList() else null
+        fun captures(input: String, report: ((Int, String) -> Unit)? = null): List<String>? {
+            if (!input.startsWith(literals[0])) {
+                report?.invoke(input.commonPrefixWith(literals[0]).length, "Expected literal '${literals[0]}'")
+                return null
+            }
+            if (!input.endsWith(literals.last())) {
+                report?.invoke(input.length, "Expected literal '${literals.last()}' at end of input")
+                return null
+            }
+            if (matchers.isEmpty()) {
+                if (input == literals[0]) return emptyList()
+                report?.invoke(literals[0].length, "Expected end of input")
+                return null
+            }
             val captures = MutableList(matchers.size) { "" }
             val visited = mutableSetOf<Pair<Int, Int>>()
+
+            fun fieldName(index: Int): String =
+                if (ignored[index]) "Ignored capture" else "Field ${ignored.take(index + 1).count { !it }}"
+
+            fun reportField(index: Int, start: Int, value: String) {
+                report?.invoke(start, "${fieldName(index)} got '$value':\n${matchers[index].describeFailure(value).prependIndent("  ")}")
+            }
 
             fun matchField(index: Int, start: Int): Boolean {
                 if (!visited.add(index to start)) return false
                 val delimiter = literals[index + 1]
                 if (index == matchers.lastIndex) {
-                    if (!input.endsWith(delimiter)) return false
                     val end = input.length - delimiter.length
-                    if (end < start) return false
+                    if (end < start) {
+                        reportField(index, start, "")
+                        return false
+                    }
                     val value = input.substring(start, end)
-                    if (!matchers[index].matches(value)) return false
+                    if (!matchers[index].matches(value)) {
+                        reportField(index, start, value)
+                        return false
+                    }
                     captures[index] = value
                     return true
                 }
                 var end = input.indexOf(delimiter, start)
+                if (end == -1) report?.invoke(start, "Expected delimiter '$delimiter' after ${fieldName(index)}")
                 while (end >= 0) {
                     val value = input.substring(start, end)
                     if (matchers[index].matches(value)) {
                         captures[index] = value
                         if (matchField(index + 1, end + delimiter.length)) return true
+                    } else {
+                        reportField(index, start, value)
                     }
                     end = input.indexOf(delimiter, end + 1)
                 }
@@ -206,7 +252,25 @@ class ParsingScope internal constructor() {
                 captures.filterIndexed { index, _ -> !ignored[index] }
             } else null
         }
-        return Parser(template, { captures(it) != null }) { input -> transform(checkNotNull(captures(input))) }
+        return Parser(
+            template,
+            { captures(it) != null },
+            { input -> transform(checkNotNull(captures(input))) },
+            { input ->
+                var furthest = -1
+                var failure = "Input does not match"
+                captures(input) { offset, message ->
+                    if (offset >= furthest) {
+                        furthest = offset
+                        failure = message
+                    }
+                }
+                val prefix = input.take(furthest.coerceAtLeast(0))
+                val line = prefix.count { it == '\n' } + 1
+                val column = prefix.length - prefix.lastIndexOf('\n')
+                "Template '$template', line $line, column $column:\n${failure.prependIndent("  ")}"
+            }
+        )
     }
 }
 

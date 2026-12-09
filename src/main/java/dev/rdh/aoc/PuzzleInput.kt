@@ -93,6 +93,7 @@ class Solution internal constructor(val input: PuzzleInput,
         var result = input.part1()
         var end = System.nanoTime()
         println("Advent of Code ${input.year}/${input.day}")
+        println("https://adventofcode.com/${input.year}/day/${input.day}")
         println("--- Part 1: ${ftime(end - start)} ---")
         println(result)
 

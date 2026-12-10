@@ -323,3 +323,21 @@ fun DoubleArray.product(): Double {
     }
     return prod
 }
+
+@OverloadResolutionByLambdaReturnType
+inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long {
+    var prod = 1L
+    for (v in this) {
+        prod *= selector(v)
+    }
+    return prod
+}
+
+@OverloadResolutionByLambdaReturnType
+inline fun <T> Iterable<T>.productOf(selector: (T) -> Int): Long {
+    var prod = 1L
+    for (v in this) {
+        prod *= selector(v)
+    }
+    return prod
+}

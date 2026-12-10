@@ -2,6 +2,7 @@
 
 package dev.rdh.aoc
 
+@JvmRecord
 data class Vec2i(val x: Int, val y: Int) {
     operator fun plus(other: Vec2i) = Vec2i(this.x + other.x, this.y + other.y)
     operator fun minus(other: Vec2i) = Vec2i(this.x - other.x, this.y - other.y)
@@ -23,6 +24,7 @@ data class Vec2i(val x: Int, val y: Int) {
     }
 }
 
+@JvmRecord
 data class Vec2l(val x: Long, val y: Long) {
     operator fun plus(other: Vec2l) = Vec2l(this.x + other.x, this.y + other.y)
     operator fun minus(other: Vec2l) = Vec2l(this.x - other.x, this.y - other.y)
@@ -48,6 +50,7 @@ data class Vec2l(val x: Long, val y: Long) {
     }
 }
 
+@JvmRecord
 data class Vec2d(val x: Double, val y: Double) {
     operator fun plus(other: Vec2d) = Vec2d(this.x + other.x, this.y + other.y)
     operator fun minus(other: Vec2d) = Vec2d(this.x - other.x, this.y - other.y)
@@ -77,6 +80,7 @@ fun v(x: Int, y: Int) = Vec2i(x, y)
 fun v(x: Long, y: Long) = Vec2l(x, y)
 fun v(x: Double, y: Double) = Vec2d(x, y)
 
+@JvmRecord
 data class Vec3i(val x: Int, val y: Int, val z: Int) {
     operator fun plus(other: Vec3i) = Vec3i(this.x + other.x, this.y + other.y, this.z + other.z)
     operator fun minus(other: Vec3i) = Vec3i(this.x - other.x, this.y - other.y, this.z - other.z)
@@ -103,7 +107,7 @@ data class Vec3i(val x: Int, val y: Int, val z: Int) {
     }
 }
 
-
+@JvmRecord
 data class Vec3l(val x: Long, val y: Long, val z: Long) {
     operator fun plus(other: Vec3l) = Vec3l(this.x + other.x, this.y + other.y, this.z + other.z)
     operator fun minus(other: Vec3l) = Vec3l(this.x - other.x, this.y - other.y, this.z - other.z)
@@ -130,6 +134,7 @@ data class Vec3l(val x: Long, val y: Long, val z: Long) {
     }
 }
 
+@JvmRecord
 data class Vec3d(val x: Double, val y: Double, val z: Double) {
     operator fun plus(other: Vec3d) = Vec3d(this.x + other.x, this.y + other.y, this.z + other.z)
     operator fun minus(other: Vec3d) = Vec3d(this.x - other.x, this.y - other.y, this.z - other.z)

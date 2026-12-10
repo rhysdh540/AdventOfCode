@@ -324,6 +324,7 @@ fun DoubleArray.product(): Double {
     return prod
 }
 
+@JvmName("productOfLongs")
 @OverloadResolutionByLambdaReturnType
 inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long {
     var prod = 1L
@@ -333,6 +334,7 @@ inline fun <T> Iterable<T>.productOf(selector: (T) -> Long): Long {
     return prod
 }
 
+@JvmName("productOfInts")
 @OverloadResolutionByLambdaReturnType
 inline fun <T> Iterable<T>.productOf(selector: (T) -> Int): Long {
     var prod = 1L

@@ -201,6 +201,8 @@ enum class Direction4(val vec: Vec2i) {
         DOWN -> UP
         LEFT -> RIGHT
     }
+
+    companion object : Iterable<Direction4> by entries
 }
 
 enum class Direction8(val vec: Vec2i) {
@@ -212,4 +214,39 @@ enum class Direction8(val vec: Vec2i) {
     DOWN_LEFT(v(-1, 1)),
     LEFT(v(-1, 0)),
     UP_LEFT(v(-1, -1));
+
+    fun turnLeft() = when (this) {
+        UP -> UP_LEFT
+        UP_RIGHT -> UP
+        RIGHT -> UP_RIGHT
+        DOWN_RIGHT -> RIGHT
+        DOWN -> DOWN_RIGHT
+        DOWN_LEFT -> DOWN
+        LEFT -> DOWN_LEFT
+        UP_LEFT -> LEFT
+    }
+
+    fun turnRight() = when (this) {
+        UP -> UP_RIGHT
+        UP_RIGHT -> RIGHT
+        RIGHT -> DOWN_RIGHT
+        DOWN_RIGHT -> DOWN
+        DOWN -> DOWN_LEFT
+        DOWN_LEFT -> LEFT
+        LEFT -> UP_LEFT
+        UP_LEFT -> UP
+    }
+
+    fun opposite() = when (this) {
+        UP -> DOWN
+        UP_RIGHT -> DOWN_LEFT
+        RIGHT -> LEFT
+        DOWN_RIGHT -> UP_LEFT
+        DOWN -> UP
+        DOWN_LEFT -> UP_RIGHT
+        LEFT -> RIGHT
+        UP_LEFT -> DOWN_RIGHT
+    }
+
+    companion object : Iterable<Direction8> by entries
 }

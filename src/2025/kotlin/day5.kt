@@ -9,7 +9,7 @@ private fun PuzzleInput.part1(): Any? {
 }
 
 private fun PuzzleInput.part2(): Any? {
-    return getMergedRanges().sumOf { it.last - it.first + 1 }
+    return getMergedRanges().sumOf { it.range }
 }
 
 private fun PuzzleInput.getMergedRanges(): List<LongRange> {

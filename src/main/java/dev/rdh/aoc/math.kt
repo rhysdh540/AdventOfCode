@@ -41,15 +41,34 @@ val Long.numDigits: Int
         return count
     }
 
+val IntRange.range: Int
+    get() = last - first + 1
+
+val LongRange.range: Long
+    get() = last - first + 1
+
 fun IntRange.sum(): Long {
-    val n = this.last - this.first + 1
-    return n.toLong() * (this.first + this.last) / 2
+    return range.toLong() * (this.first + this.last) / 2
 }
 
 fun LongRange.sum(): Long {
-    val n = this.last - this.first + 1
-    return n * (this.first + this.last) / 2
+    return range * (this.first + this.last) / 2
 }
+
+fun IntRange.intersect(other: IntRange): IntRange? {
+    val s = maxOf(first, other.first)
+    val e = minOf(last, other.last)
+    return if (s <= e) s..e else null
+}
+
+fun LongRange.intersect(other: LongRange): LongRange? {
+    val s = maxOf(first, other.first)
+    val e = minOf(last, other.last)
+    return if (s <= e) s..e else null
+}
+
+fun IntRange.count() = range
+fun LongRange.count() = Math.toIntExact(range)
 
 inline infix fun Int.ceilDiv(divisor: Int) = Math.ceilDiv(this, divisor)
 inline infix fun Long.ceilDiv(divisor: Long) = Math.ceilDiv(this, divisor)

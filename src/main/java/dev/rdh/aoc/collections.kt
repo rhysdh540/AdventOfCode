@@ -74,12 +74,11 @@ inline operator fun <T> List<T>.get(range: IntRange): List<T> {
 
 @JvmName("getMutable")
 inline operator fun <T> MutableList<T>.get(range: IntRange): MutableList<T> {
-    return (this as List<T>)[range] as MutableList<T>
+    return this.subList(range.first, range.last)
 }
 
 inline operator fun <T> MutableList<T>.set(range: IntRange, newList: Iterable<T>) {
-    this.subList(range.first, range.last)
-        .clear()
+    this.subList(range.first, range.last).clear()
     this.addAll(range.first, newList.toList())
 }
 
@@ -211,12 +210,6 @@ inline fun <T> Iterable<T>.sumIndexed(transform: (index: Int, T) -> Int): Int {
         index++
     }
     return sum
-}
-
-fun IntRange.intersect(other: IntRange): IntRange? {
-    val s = maxOf(first, other.first)
-    val e = minOf(last, other.last)
-    return if (s <= e) s..e else null
 }
 
 fun CharSequence.count(char: Char): Int {
